@@ -1,0 +1,10 @@
+{
+  "name": "com.drafts.inventory",
+  "version": "1.0.0",
+  "displayName": "Drafts - Inventory",
+  "author": {
+    "name": "Drafts",
+    "email": "iagofonteles1@gmail.com"
+  },
+  "hideInEditor": false
+}

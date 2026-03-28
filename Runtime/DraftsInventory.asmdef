@@ -1,0 +1,23 @@
+{
+    "name": "DraftsInventory",
+    "rootNamespace": "",
+    "references": [
+        "DraftsDataView",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.drafts.dataview",
+            "expression": "0",
+            "define": "DRAFTS_DATAVIEW"
+        }
+    ],
+    "noEngineReferences": false
+}
