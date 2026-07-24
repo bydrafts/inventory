@@ -12,7 +12,7 @@ namespace Drafts.Inventory
     public class SlotInventory<T> : IReadOnlyList<Slot<T>>, INotifyCollectionChanged
     {
         [SerializeField] private List<Slot<T>> slots;
-        private readonly Func<T, int> _getMaxStack;
+        public Func<T, int> GetStackSize = _ => int.MaxValue;
 
         public IReadOnlyList<ISlot> Slots => slots;
         public Slot<T> this[int index] => slots[index];
@@ -20,13 +20,19 @@ namespace Drafts.Inventory
         public event Action<T, int> OnItemChanged;
         public event NotifyCollectionChangedEventHandler CollectionChanged;
 
+        public SlotInventory(IEnumerable<Slot<T>> items, Func<T, int> getMaxStack = null)
+        {
+            slots = new(items);
+            GetStackSize = getMaxStack ?? GetStackSize;
+        }
+
         public SlotInventory(int slotCount, Func<T, int> getMaxStack = null)
         {
             slots = new List<Slot<T>>(slotCount);
             for (var i = 0; i < slotCount; i++)
                 slots.Add(new Slot<T>());
 
-            _getMaxStack = getMaxStack ?? (_ => int.MaxValue);
+            GetStackSize = getMaxStack ?? GetStackSize;
         }
 
         public int Add(T item, int count = 1)
@@ -34,7 +40,7 @@ namespace Drafts.Inventory
             if (count < 0) return Remove(item, -count);
             if (item == null) throw new ArgumentNullException(nameof(item));
 
-            var stackSize = _getMaxStack(item);
+            var stackSize = GetStackSize(item);
             if (stackSize <= 0) return count;
 
             var remaining = count;
@@ -44,7 +50,7 @@ namespace Drafts.Inventory
             {
                 if (remaining <= 0) break;
                 if (slot.Item == null || !slot.Item.Equals(item)) continue;
-                
+
                 var delta = Math.Min(stackSize - slot.Amount, remaining);
                 slot.Amount += delta;
                 remaining -= delta;
@@ -55,7 +61,7 @@ namespace Drafts.Inventory
             {
                 if (remaining <= 0) break;
                 if (slot.Amount != 0 || slot.Favorite) continue;
-                
+
                 var delta = Math.Min(stackSize, remaining);
                 slot.Item = item;
                 slot.Amount = delta;
@@ -73,11 +79,12 @@ namespace Drafts.Inventory
             if (item == null) throw new ArgumentNullException(nameof(item));
 
             var remaining = count;
+
             foreach (var slot in slots)
             {
                 if (remaining <= 0) break;
                 if (slot.Item == null || !slot.Item.Equals(item)) continue;
-                
+
                 var delta = Math.Min(slot.Amount, remaining);
                 slot.Amount -= delta;
                 remaining -= delta;
@@ -109,13 +116,15 @@ namespace Drafts.Inventory
 
         public int Fits(T item)
         {
-            var stackSize = _getMaxStack(item);
+            var stackSize = GetStackSize(item);
             var total = 0;
+
             foreach (var slot in slots)
             {
                 if (slot.Amount == 0) total += stackSize;
                 else if (slot.Item.Equals(item)) total += (stackSize - slot.Amount);
             }
+
             return total;
         }
 
@@ -124,9 +133,9 @@ namespace Drafts.Inventory
         public int Length
         {
             get => slots.Count;
-            set
-            {
+            set {
                 if (value == slots.Count) return;
+
                 if (value < slots.Count)
                     for (var i = slots.Count - 1; i >= value; i--)
                     {
@@ -136,7 +145,7 @@ namespace Drafts.Inventory
                 else
                     while (slots.Count < value)
                         slots.Add(new Slot<T>());
-                
+
                 CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
             }
         }
@@ -149,6 +158,7 @@ namespace Drafts.Inventory
                 if (clearFavorites) slot.Favorite = false;
                 if (!slot.Favorite) slot.Item = default;
             }
+
             CollectionChanged?.Invoke(this, new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
         }
 

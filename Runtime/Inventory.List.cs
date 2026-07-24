@@ -13,14 +13,15 @@ namespace Drafts.Inventory
     public class ListInventory<T> : IReadOnlyList<Slot<T>>, INotifyCollectionChanged
     {
         [SerializeField] private List<Slot<T>> slots = new();
-        private readonly Func<T, int> _getMaxStack;
+        public Func<T, int> GetStackSize = _ => int.MaxValue;
 
         public IReadOnlyList<ISlot> Slots => slots;
         public Slot<T> this[int index] => slots[index];
         public event Action<T, int> OnItemChanged;
         public event NotifyCollectionChangedEventHandler CollectionChanged;
 
-        public ListInventory(Func<T, int> getMaxStack = null) => _getMaxStack = getMaxStack ?? (_ => int.MaxValue);
+        public ListInventory(Func<T, int> getMaxStack = null) => GetStackSize = getMaxStack ?? GetStackSize;
+        public ListInventory(IEnumerable<Slot<T>> items, Func<T, int> getMaxStack = null) : this(getMaxStack) => slots = new(items);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int ItemIndex(T item)
@@ -37,10 +38,11 @@ namespace Drafts.Inventory
             if (count < 0) return Remove(item, -count);
             if (item == null) throw new ArgumentNullException(nameof(item));
 
-            var stackSize = _getMaxStack(item);
+            var stackSize = GetStackSize(item);
             if (stackSize <= 0) return count;
 
             var index = ItemIndex(item);
+
             if (index < 0)
             {
                 var s = new Slot<T>(item);
@@ -91,7 +93,7 @@ namespace Drafts.Inventory
         }
 
         public int Count(T item) => slots[ItemIndex(item)]?.Amount ?? 0;
-        public int Fits(T item) => _getMaxStack(item) - Count(item);
+        public int Fits(T item) => GetStackSize(item) - Count(item);
         public bool Contains(T item) => Count(item) > 0;
         public int Length => slots.Count;
 
@@ -100,7 +102,7 @@ namespace Drafts.Inventory
             for (var i = slots.Count - 1; i >= 0; i--)
             {
                 slots[i].Amount = 0;
-                if (clearFavorites || !slots[i].Favorite) 
+                if (clearFavorites || !slots[i].Favorite)
                     slots.RemoveAt(i);
             }
 
