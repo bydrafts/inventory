@@ -24,12 +24,12 @@ namespace Drafts.Inventory
         public ListInventory(IEnumerable<Slot<T>> items, Func<T, int> getMaxStack = null) : this(getMaxStack) => slots = new(items);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int ItemIndex(T item)
+        public bool ItemIndex(T item, out int i)
         {
-            for (var i = 0; i < slots.Count; i++)
+            for (i = 0; i < slots.Count; i++)
                 if (slots[i].Item?.Equals(item) ?? false)
-                    return i;
-            return -1;
+                    return true;
+            return false;
         }
 
         /// <summary>Return the leftover amount that could not be inserted.</summary>
@@ -41,9 +41,7 @@ namespace Drafts.Inventory
             var stackSize = GetStackSize(item);
             if (stackSize <= 0) return count;
 
-            var index = ItemIndex(item);
-
-            if (index < 0)
+            if (!ItemIndex(item, out var index))
             {
                 var s = new Slot<T>(item);
                 slots.Add(s);
@@ -66,8 +64,7 @@ namespace Drafts.Inventory
             if (count < 0) return Add(item, -count);
             if (item == null) throw new ArgumentNullException(nameof(item));
 
-            var index = ItemIndex(item);
-            if (index < 0) return count;
+            if (!ItemIndex(item, out var index)) return count;
             var slot = slots[index];
 
             var delta = Math.Min(slot.Amount, count);
@@ -92,7 +89,7 @@ namespace Drafts.Inventory
             return true;
         }
 
-        public int Count(T item) => slots[ItemIndex(item)]?.Amount ?? 0;
+        public int Count(T item) => ItemIndex(item, out var i) ? slots[i].Amount : 0;
         public int Fits(T item) => GetStackSize(item) - Count(item);
         public bool Contains(T item) => Count(item) > 0;
         public int Length => slots.Count;
